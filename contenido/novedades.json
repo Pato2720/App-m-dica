@@ -1,0 +1,183 @@
+{
+ "revisado": "2026-12-18",
+ "articulos": [
+  {
+   "pmid": "42590856",
+   "ruta": "sepsis",
+   "titulo": "International multidisciplinary consensus statement on sepsis code guidelines: A Delphi approach",
+   "revista": "J Intern Med",
+   "fecha": "2026 Dec",
+   "orden": "2026-12-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42839659",
+   "ruta": "dolor-toracico",
+   "titulo": "EACTS Expert Consensus Document on Iatrogenic Aortic Dissection",
+   "revista": "Eur J Cardiothorac Surg",
+   "fecha": "2026 Nov 2",
+   "orden": "2026-11-02",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42017832",
+   "ruta": "dolor-toracico",
+   "titulo": "Optimal lifelong roadmap post-acute coronary syndrome: a clinical consensus statement of the European Association of Preventive Cardiology of the European Society of Cardiology",
+   "revista": "Eur J Prev Cardiol",
+   "fecha": "2026 Sep 4",
+   "orden": "2026-09-04",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42736570",
+   "ruta": "sepsis",
+   "titulo": "Use of landiolol in septic shock patients with new onset of atrial fibrillation: a European Delphi consensus",
+   "revista": "Crit Care",
+   "fecha": "2026 Aug 7",
+   "orden": "2026-08-07",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42928302",
+   "ruta": "sepsis",
+   "titulo": "Consensus recommendations for patient selection and clinical implementation of polymyxin B hemoadsorption in endotoxic septic shock",
+   "revista": "Crit Care",
+   "fecha": "2026 Jul 29",
+   "orden": "2026-07-29",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42249756",
+   "ruta": "dolor-toracico",
+   "titulo": "Singapore expert consensus on optimising lipid-lowering strategies in acute coronary syndrome: A modified Delphi study",
+   "revista": "Ann Acad Med Singap",
+   "fecha": "2026 Jun 3",
+   "orden": "2026-06-03",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42062139",
+   "ruta": "sepsis",
+   "titulo": "Consensus statement on the definition, diagnostic criteria, and treatment of refractory septic shock using a Delphi methodology",
+   "revista": "Med Intensiva (Engl Ed)",
+   "fecha": "2026 Jun",
+   "orden": "2026-06-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42067803",
+   "ruta": "dolor-toracico",
+   "titulo": "Antiplatelet therapy in acute coronary syndrome: a systematic critical appraisal of current guidelines",
+   "revista": "BMC Cardiovasc Disord",
+   "fecha": "2026 May 1",
+   "orden": "2026-05-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "41729147",
+   "ruta": "dolor-toracico",
+   "titulo": "ACR Appropriateness Criteria® Chest Pain-Child",
+   "revista": "J Am Coll Radiol",
+   "fecha": "2026 May",
+   "orden": "2026-05-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "41874620",
+   "ruta": "sepsis",
+   "titulo": "Clinical criteria for the definition of refractory septic shock: a joint Delphi consensus from the Society of Critical Care Medicine (SCCM) and European Society of Intensive Care Medicine (ESICM)",
+   "revista": "Intensive Care Med",
+   "fecha": "2026 May",
+   "orden": "2026-05-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "41873857",
+   "ruta": "sepsis",
+   "titulo": "Clinical Criteria for the Definition of Refractory Septic Shock: A Joint Delphi Consensus from the Society of Critical Care Medicine (SCCM) and European Society of Intensive Care Medicine (ESICM)",
+   "revista": "Crit Care Med",
+   "fecha": "2026 May 1",
+   "orden": "2026-05-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "42110169",
+   "ruta": "dolor-toracico",
+   "titulo": "Barriers to the Implementation of Acute Coronary Syndrome Guidelines in Healthcare: A Systematic Review",
+   "revista": "Rev Cardiovasc Med",
+   "fecha": "2026 Apr",
+   "orden": "2026-04-24",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "41604201",
+   "ruta": "dolor-fosa-iliaca",
+   "titulo": "Diagnosis and Treatment of Acute Appendicitis: 2025 Edition of the World Society of Emergency Surgery Jerusalem Guidelines",
+   "revista": "JAMA Surg",
+   "fecha": "2026 Mar 1",
+   "orden": "2026-03-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "40257014",
+   "ruta": "cetoacidosis",
+   "titulo": "Diabetic Ketoacidosis: Considerations and Residual Controversies in Management After the 2024 ADA, EASD, JBDS, AACE, and DST Joint Consensus",
+   "revista": "Endocr Metab Immune Disord Drug Targets",
+   "fecha": "2026",
+   "orden": "2026-01-01",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "40203150",
+   "ruta": "dolor-fosa-iliaca",
+   "titulo": "Swedish national guidelines for diagnosis and management of acute appendicitis in adults and children",
+   "revista": "BJS Open",
+   "fecha": "2025 Mar 4",
+   "orden": "2025-03-04",
+   "visto": "2026-12-18"
+  },
+  {
+   "pmid": "40032308",
+   "ruta": "cetoacidosis",
+   "titulo": "Hyperglycemic crises in adults: A look at the 2024 consensus report",
+   "revista": "Cleve Clin J Med",
+   "fecha": "2025 Mar 3",
+   "orden": "2025-03-03",
+   "visto": "2026-12-18"
+  }
+ ],
+ "documentos": [
+  {
+   "id": "pai",
+   "nombre": "IMSS, Protocolo de Atención Integral Código Infarto",
+   "url": "https://imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/programas/06-pai-codigo-infarto.pdf",
+   "modificado": "2025-11-21",
+   "cambio": null,
+   "estado": "ok"
+  },
+  {
+   "id": "rac",
+   "nombre": "IMSS, Ruta de Atención Clínica Sepsis (2026)",
+   "url": "https://www.imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/rutas/RAC_SEPSIS_26102026_VF.pdf",
+   "modificado": "2026-11-04",
+   "cambio": null,
+   "estado": "ok"
+  },
+  {
+   "id": "gpcd",
+   "nombre": "GPC México, Diagnóstico de apendicitis aguda (IMSS-031-08, 2009)",
+   "url": "https://www.imss.gob.mx/sites/all/statics/guiasclinicas/031GER.pdf",
+   "modificado": "2015-09-28",
+   "cambio": null,
+   "estado": "ok"
+  },
+  {
+   "id": "gpct",
+   "nombre": "GPC México, Tratamiento de la apendicitis aguda (IMSS, 2009)",
+   "url": "https://www.imss.gob.mx/sites/all/statics/guiasclinicas/049GER.pdf",
+   "modificado": "2015-09-28",
+   "cambio": null,
+   "estado": "ok"
+  }
+ ]
+}

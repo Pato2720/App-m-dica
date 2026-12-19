@@ -1,0 +1,32 @@
+# Cada lunes busca guías nuevas y cambios en los documentos oficiales.
+name: Novedades
+on:
+  schedule:
+    - cron: '17 12 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/novedades.py, .github/workflows/novedades.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency: novedades
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/validar.py && python3 scripts/novedades.py
+      - name: Guardar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add contenido/novedades.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Novedades de la semana'
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

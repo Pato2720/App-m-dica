@@ -1,17 +1,18 @@
 # Pase clínico
 
-App web para estudiar medicina clínica con un scroll que sí termina. Cada ruta empieza por un motivo de consulta y avanza por interrogatorio, exploración, diferenciales, estudios, tratamiento y casos.
-
 **App en línea:** https://pato2720.github.io/App-m-dica/
 
-> Prototipo educativo. El contenido es un borrador sin revisión médica y no sirve para decidir sobre pacientes reales.
+App web para estudiar medicina clínica con tarjetas, animaciones, videos y preguntas. Es un prototipo educativo sin revisión médica: no sirve para decidir sobre pacientes reales.
 
 - Se instala en iPhone desde Safari: Compartir → Agregar a pantalla de inicio.
-- El progreso, las tarjetas guardadas y el repaso se quedan solo en el teléfono.
-- Después de la primera visita también abre sin señal.
+- El progreso, las guías personales y las claves se guardan solo en el navegador de cada persona.
+- Después de la primera visita abre sin señal. Los videos necesitan internet.
 
-## Desarrollo
+## Archivos
 
-No hay compilación. Todo está en `index.html`; las rutas clínicas son los datos de `ROUTES`. Al cambiar archivos, sube la versión de `C` en `sw.js`.
+- `contenido/rutas.json`: tarjetas publicadas y sus fuentes. Revísalo con `python scripts/validar.py`.
+- `contenido/novedades.json`: lo escribe GitHub cada lunes con `scripts/novedades.py`. Solo títulos y enlaces.
+- `app.js`: pantallas y scroll. `figuras.js`: animaciones. `guias.js`: guías personales e IA.
+- `sw.js`: modo sin señal. Al cambiar la app, aumenta la versión de `CACHE`.
 
-Para probarla: `python -m http.server 8765` y abre http://localhost:8765.
+No hay compilación. Para probar: `python -m http.server 8765` y abre http://localhost:8765.
