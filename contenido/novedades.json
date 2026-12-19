@@ -153,7 +153,7 @@
    "url": "https://imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/programas/06-pai-codigo-infarto.pdf",
    "modificado": "2025-11-21",
    "cambio": null,
-   "estado": "ok"
+   "estado": "sin respuesta"
   },
   {
    "id": "rac",
@@ -161,7 +161,7 @@
    "url": "https://www.imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/rutas/RAC_SEPSIS_26102026_VF.pdf",
    "modificado": "2026-11-04",
    "cambio": null,
-   "estado": "ok"
+   "estado": "sin respuesta"
   },
   {
    "id": "gpcd",
@@ -169,7 +169,7 @@
    "url": "https://www.imss.gob.mx/sites/all/statics/guiasclinicas/031GER.pdf",
    "modificado": "2015-09-28",
    "cambio": null,
-   "estado": "ok"
+   "estado": "sin respuesta"
   },
   {
    "id": "gpct",
@@ -177,7 +177,7 @@
    "url": "https://www.imss.gob.mx/sites/all/statics/guiasclinicas/049GER.pdf",
    "modificado": "2015-09-28",
    "cambio": null,
-   "estado": "ok"
+   "estado": "sin respuesta"
   }
  ]
 }
