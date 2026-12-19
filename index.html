@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pase clínico</title>
+<meta name="claude:search" content="Prototipo de app móvil para estudiar medicina clínica con un feed vertical de tarjetas a pantalla completa, parecido a TikTok o Reels pero con final. Cada ruta parte de un motivo de consulta y avanza por interrogatorio, exploración, diferenciales, estudios, tratamiento y preguntas. Usa líneas de color como las del piso de un hospital. Incluye repaso espaciado y tarjetas guardadas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pase">
+<meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f1,#15181a);--ink:light-dark(#1a1e20,#eef0ec);--soft:light-dark(#555d60,#a9b1b2);--rule:light-dark(#d3d7d2,#343a3d);--c:#c8202f;--on:#fff;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.985)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{max-width:520px;height:100dvh;margin:auto;position:relative;display:flex;flex-direction:column}
+
+/* Inicio, repaso y guardadas */
+.page{flex:1;overflow-y:auto;padding:calc(28px + var(--top)) 20px 24px}
+.page h1{font-size:38px}
+.page>p{color:var(--soft);margin-top:10px;max-width:36ch}
+.routes{margin-top:26px}
+.route{display:block;width:100%;position:relative;padding:20px 18px 18px 64px;min-height:132px;background:var(--c);color:var(--on);margin-bottom:6px}
+.route::before{content:"";position:absolute;left:26px;top:-6px;bottom:0;width:12px;background:var(--on)}
+.route::after{content:"";position:absolute;left:18px;top:24px;width:28px;height:28px;border-radius:50%;background:var(--c);border:7px solid var(--on)}
+.route b{display:block;font-size:27px;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.route span{display:block;margin-top:6px}
+.note{font-size:14px;color:var(--soft);margin-top:18px!important}
+.tabs{display:flex;border-top:1px solid var(--rule);padding-bottom:var(--bot)}
+.tabs a{flex:1;min-height:56px;display:grid;place-items:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:15px}
+.tabs a[aria-current]{color:var(--ink);box-shadow:inset 0 4px 0 var(--ink)}
+.saved{border-top:1px solid var(--rule);display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0}
+.saved i{width:12px;align-self:stretch;background:var(--c)}
+.saved small{display:block;color:var(--soft);font-size:14px}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 18px;margin-top:22px;background:var(--ink);color:var(--bg);font-weight:800;text-align:center}
+
+/* Feed */
+.head{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(6px + var(--top)) 12px 6px 8px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.head b{flex:1;font-weight:800}
+.head span{color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px}
+.ib{width:44px;height:44px;display:grid;place-items:center}
+.feed{flex:1;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;margin-top:calc(57px + var(--top))}
+.feed::-webkit-scrollbar{display:none}
+.card{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column}
+.card::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:14px;background:var(--c)}
+.card::after{content:"";position:absolute;left:12px;top:22px;width:30px;height:30px;border-radius:50%;background:var(--bg);border:8px solid var(--c)}
+.card:last-child::before{bottom:auto;height:30px}
+.in{flex:1;overflow-y:auto;padding:22px 18px 20px 62px;scrollbar-width:none}
+.in::-webkit-scrollbar{display:none}
+.phase{font-weight:600;color:var(--soft);font-size:15px;line-height:30px}
+.in h2{font-size:clamp(25px,7.4vw,31px);margin:2px 0 14px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);padding-bottom:var(--bot);background:var(--bg);position:relative;z-index:2}
+.tools button{min-height:58px;display:grid;place-items:center;align-content:center;gap:1px;font-size:13px;font-weight:600;color:var(--soft)}
+.tools button[aria-pressed=true]{color:var(--ink)}
+.tools button[aria-pressed=true] svg{fill:currentColor}
+
+/* Video por escenas */
+.vid{background:var(--c);color:var(--on)}
+.vid::before{background:var(--on)}.vid::after{background:var(--c);border-color:var(--on)}
+.vid .phase{color:inherit}
+.vid .in{display:flex;flex-direction:column;cursor:pointer}
+.bars{display:flex;gap:4px;margin:6px 0 16px}
+.bars i{flex:1;height:5px;background:color-mix(in srgb,var(--on) 35%,transparent);overflow:hidden}
+.bars i::after{content:"";display:block;height:100%;background:var(--on);transform:scaleX(0);transform-origin:left}
+.bars i.ok::after{transform:none}
+.bars i.now::after{animation:fill var(--d) linear forwards}
+.paused .bars i.now::after{animation-play-state:paused}
+@keyframes fill{to{transform:none}}
+.say{font-size:clamp(27px,8.2vw,36px);font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.sub{margin-top:12px;font-size:18px}
+.big .say{font-size:clamp(38px,12vw,54px)}.big .sub{font-size:20px}
+.fig{flex:1;min-height:0;display:grid;place-items:center;margin-top:10px}
+.fig svg{width:100%;height:100%;max-height:340px}
+.fig .b{fill:none;stroke:var(--on);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fig .r{opacity:.45;stroke-width:2}
+.fig g[data-k]{opacity:0}.fig g[data-k].on{opacity:1}
+.fig circle.p{fill:var(--on)}.fig text{fill:var(--c);font:800 11px Overpass,Arial,sans-serif;text-anchor:middle}
+.fig text.l{fill:var(--on);font-size:15px}
+.play{min-height:44px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+@media(prefers-reduced-motion:no-preference){.say,.sub{animation:up .35s ease-out}.fig g{transition:opacity .4s}@keyframes up{from{opacity:0;transform:translateY(14px)}}}
+
+/* Listas */
+.ask button{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;min-height:48px;font-weight:600;border-top:1px solid var(--rule);padding:8px 0;line-height:1.25}
+.ask p{padding:0 0 12px;color:var(--soft);line-height:1.35}
+.ask svg{transition:transform .2s}.ask [aria-expanded=true] svg{transform:rotate(45deg)}
+.dl li{border-top:1px solid var(--rule);padding:6px 0;line-height:1.25}
+.dl b{display:block;font-weight:800}
+.dl span{color:var(--soft)}
+.grp{font-weight:800;padding:8px 10px 6px;background:var(--c);color:var(--on);margin-top:10px;font-size:16px}
+.grp+.dl li:first-child{border:0}
+.steps li{display:grid;grid-template-columns:30px 1fr;border-top:1px solid var(--rule);padding:9px 0;line-height:1.3}
+.steps i{font-style:normal;font-weight:800;font-size:20px;line-height:1.1}
+.steps b{font-weight:800;display:block}.steps span{color:var(--soft)}
+.mx{border:2px solid var(--ink);padding:9px 12px;margin-top:10px;line-height:1.3}
+.opts button{width:100%;min-height:52px;padding:11px 14px;border:2px solid var(--rule);margin-bottom:8px;line-height:1.25;font-weight:600}
+.opts button.good{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts button.bad{border-color:var(--ink);text-decoration:line-through}
+.opts button:disabled{cursor:default}
+.stem{margin-bottom:14px}
+.fb{margin-top:6px}
+
+dialog{width:min(100%,520px);max-width:none;max-height:80dvh;margin:auto auto 0;border:0;background:var(--bg);color:var(--ink);padding:18px 20px calc(20px + var(--bot));overflow-y:auto}
+dialog::backdrop{background:rgb(10 14 16/.6)}
+dialog h2{font-size:25px;margin-bottom:10px}
+dialog li button{width:100%;min-height:48px;border-top:1px solid var(--rule);display:flex;align-items:center;gap:12px;font-weight:600}
+dialog li i{width:12px;height:24px;background:var(--c)}
+dialog p{margin-bottom:10px}dialog a{color:inherit;font-weight:600;text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-height:640px){body{font-size:16px}.ask button{min-height:44px;padding:5px 0}.dl li,.steps li{padding:7px 0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="sheet"></dialog>
+<script>
+{
+/* ---------- Contenido. Cada ruta es un dato: para agregar otra no se toca el código. ----------
+   Tipos: video (escenas o src:'archivo.mp4'), ask, ddx, steps, quiz. */
+const SRC = {
+  pai:['IMSS, Protocolo de Atención Integral Código Infarto','https://imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/programas/06-pai-codigo-infarto.pdf'],
+  rac:['IMSS, Ruta de Atención Clínica Sepsis (2026)','https://www.imss.gob.mx/sites/all/statics/profesionalesSalud/investigacionSalud/historico/rutas/RAC_SEPSIS_26102026_VF.pdf'],
+  gpcd:['GPC México, Diagnóstico de apendicitis aguda (IMSS-031-08, 2009)','https://www.imss.gob.mx/sites/all/statics/guiasclinicas/031GER.pdf'],
+  gpct:['GPC México, Tratamiento de la apendicitis aguda (IMSS, 2009)','https://www.imss.gob.mx/sites/all/statics/guiasclinicas/049GER.pdf'],
+  aha:['Guía ACC/AHA 2025 de síndromes coronarios agudos','https://www.ahajournals.org/doi/10.1161/CIR.0000000000001309'],
+  mi:['Cuarta definición universal de infarto (2018)','https://www.ahajournals.org/doi/10.1161/CIR.0000000000000617'],
+  ssc:['Surviving Sepsis Campaign 2026, adultos','https://survivingsepsis.org/guidelines-and-resources/surviving-sepsis-campaign-adult-guidelines'],
+  s3:['Sepsis-3, JAMA 2016','https://jamanetwork.com/journals/jama/fullarticle/2492881'],
+  wses:['Guías de Jerusalén WSES 2020, apendicitis','https://pmc.ncbi.nlm.nih.gov/articles/PMC7386163'],
+  gen:['Semiología general. Falta asignar un libro de referencia.','']
+};
+const ROUTES = [
+{id:'dolor-toracico',name:'Dolor torácico',c:'#c8202f',on:'#ffffff',sub:'Del primer ECG a la reperfusión',cards:[
+ {id:'dt1',t:'video',ph:'Panorama',h:'Primero, lo que mata',src:['pai','gen'],sc:[
+  ['Primero descarta lo que mata.','Después piensas en lo frecuente.'],
+  ['Seis causas que no esperan.','Síndrome coronario, disección aórtica, embolia pulmonar, neumotórax a tensión, taponamiento y rotura esofágica.'],
+  ['ECG en 10 minutos.','Tomado y también interpretado.'],
+  ['Un ECG normal no descarta infarto.','Si el dolor sigue o cambia, repítelo.']]},
+ {id:'dt2',t:'ask',ph:'Interrogatorio',h:'Cinco preguntas que separan causas',src:['gen'],x:[
+  ['¿Cómo empezó?','Súbito y máximo desde el inicio: disección, embolia o neumotórax. Progresivo con esfuerzo: isquemia.'],
+  ['¿Cómo es y a dónde se va?','Opresivo hacia brazos, cuello o mandíbula: isquemia. Desgarrante hacia la espalda: disección.'],
+  ['¿Qué lo cambia?','Empeora al respirar: origen pleural o pericárdico. Mejora al inclinarse adelante: pericarditis.'],
+  ['¿Qué lo acompaña?','Busca diaforesis, náusea, disnea y síncope. En mujeres, adultos mayores y personas con diabetes puede faltar el dolor típico.'],
+  ['¿Qué toma y qué consume?','Anticoagulantes, cocaína e inhibidores de PDE5. Los últimos contraindican los nitratos.']]},
+ {id:'dt3',t:'steps',ph:'Exploración',h:'Explora buscando complicaciones',src:['gen'],x:[
+  ['Signos vitales y SpO₂','Hipotensión o hipoxemia: pide ayuda ya.'],
+  ['Pulsos y presión en ambos brazos','Una asimetría clara apunta a disección.'],
+  ['Cuello','Ingurgitación yugular: taponamiento, neumotórax a tensión o falla derecha.'],
+  ['Corazón y pulmón','Soplo nuevo, ruidos apagados, crepitantes o murmullo ausente en un lado.'],
+  ['Piernas','Edema o dolor unilateral: piensa en trombosis y embolia.']]},
+ {id:'dt4',t:'ddx',ph:'Diferenciales',h:'Qué dato inclina la balanza',src:['gen'],x:[
+  ['No lo dejes pasar',[['Síndrome coronario','Opresión, diaforesis, cambios del ST'],['Disección aórtica','Súbito, desgarrante, pulsos desiguales'],['Embolia pulmonar','Disnea súbita, taquicardia, riesgo de trombosis'],['Neumotórax a tensión','Hipotensión y murmullo ausente unilateral']]],
+  ['Frecuentes',[['Musculoesquelético','Se reproduce al palpar; no excluye isquemia'],['Reflujo','Ardor posprandial o al acostarse'],['Pericarditis','Pleurítico, mejora al inclinarse']]]]},
+ {id:'dt5',t:'video',ph:'Procedimiento',h:'Colocar las precordiales',src:['gen'],fig:'ecg',sc:[
+  ['V1 y V2','Cuarto espacio intercostal, a cada lado del esternón. V1 va a la derecha del paciente.',['v1','v2']],
+  ['Luego V4','Quinto espacio, línea medioclavicular. Va antes que V3.',['v1','v2','v4']],
+  ['V3 queda en medio','Justo entre V2 y V4.',['v1','v2','v4','v3']],
+  ['V5 y V6','A la altura de V4: línea axilar anterior y axilar media.',['v1','v2','v3','v4','v5','v6']]]},
+ {id:'dt6',t:'steps',ph:'Estudios',h:'Pide esto y en este orden',src:['pai','aha'],x:[
+  ['ECG de 12 derivaciones','Antes de 10 minutos. Compáralo con uno previo.'],
+  ['Derivaciones extra','En infarto inferior toma derechas (V3R, V4R) y posteriores (V7 a V9).'],
+  ['Troponina de alta sensibilidad','Al llegar y otra a las 1 a 2 horas. Si ya hay elevación del ST, no la esperes para reperfundir.'],
+  ['Radiografía de tórax','Portátil y sin retrasar la reperfusión.'],
+  ['AngioTC','Cuando sospeches disección o embolia.']]},
+ {id:'dt7',t:'ddx',ph:'Diagnóstico',h:'Ponle nombre al síndrome',src:['pai','mi'],x:[
+  ['Con elevación del ST',[['Regla general','1 mm o más en dos derivaciones contiguas'],['En V2 y V3','Hombres desde 40 años: 2 mm. Menores de 40: 2.5 mm. Mujeres: 1.5 mm']]],
+  ['Sin elevación del ST',[['Infarto (IAMSEST)','Isquemia con troponina elevada que sube o baja'],['Angina inestable','Isquemia con troponina sin elevación']]]]},
+ {id:'dt8',t:'steps',ph:'Tratamiento',h:'Los primeros movimientos',src:['pai'],mx:'El IMSS activa Código Infarto al confirmar la elevación del ST. Ese es el tiempo cero.',x:[
+  ['Avisa, monitoriza y canaliza','Desfibrilador cerca.'],
+  ['Aspirina 150 a 300 mg por vía oral','Salvo alergia o hemorragia gastrointestinal reciente o activa.'],
+  ['Elevación del ST: reperfundir','Elige angioplastia o fibrinólisis según el tiempo a hemodinamia. Está en la siguiente tarjeta.'],
+  ['Oxígeno solo si SpO₂ < 90 %','Puntas nasales a 3 L/min.'],
+  ['Nitroglicerina con cautela','No en hipotensión, infarto de ventrículo derecho ni inhibidores de PDE5 en las últimas 24 a 48 horas.']]},
+ {id:'dt11',t:'ddx',ph:'Tratamiento',h:'¿Angioplastia o fibrinólisis?',src:['pai'],x:[
+  ['Hemodinamia a menos de 120 min',[['Angioplastia primaria','Si tu hospital tiene sala: en menos de 90 min']]],
+  ['Más de 120 min o sin sala',[['Fibrinólisis en menos de 30 min','Síntomas de menos de 12 h y sin contraindicaciones'],['Revisa a los 60 y 90 min','Busca que el ST baje más de 50 %'],['Traslada siempre','Si funcionó, en 2 a 24 h. Si falló, de inmediato']]]]},
+ {id:'dt13',t:'ddx',ph:'Tratamiento',h:'Tenecteplasa, un solo bolo',src:['pai'],x:[
+  ['Mayores de 75 años: la mitad de esta dosis',[['30 mg','Menos de 60 kg'],['35 mg','De 60 a menos de 70 kg'],['40 mg','De 70 a menos de 80 kg'],['45 mg','De 80 a menos de 90 kg'],['50 mg','90 kg o más']]],
+  ['Antes, descarta',[['Contraindicaciones absolutas','Hemorragia intracraneal previa, EVC isquémico en 6 meses, disección aórtica, sangrado digestivo o trauma mayor en el último mes, entre otras']]]]},
+ {id:'dt12',t:'quiz',ph:'Decide',h:'Estás lejos de hemodinamia',src:['pai'],q:'Hospital rural. Mujer de 62 años con elevación del ST en cara anterior y 2 horas de dolor. La sala más cercana está a 3 horas. No tiene contraindicaciones.',o:['Trasladar para angioplastia primaria','Fibrinólisis y después trasladar','Esperar la troponina'],a:1,f:'El traslado supera 120 minutos. El protocolo del IMSS indica fibrinólisis en menos de 30 minutos y enviar después a una unidad con hemodinamia.'},
+ {id:'dt9',t:'quiz',ph:'Decide',h:'¿Qué haces ahora?',src:['aha'],q:'Hombre de 58 años, opresión torácica de 40 minutos y diaforesis. El primer ECG es normal y el dolor continúa.',o:['Alta con protector gástrico','Repetir el ECG y pedir troponinas seriadas','Esperar 6 horas y reevaluar'],a:1,f:'El ECG inicial puede ser normal en un infarto. Con dolor persistente se repite y se acompaña de troponinas seriadas.'},
+ {id:'dt10',t:'quiz',ph:'Decide',h:'¿Qué fármaco evitas?',src:['pai'],q:'Infarto inferior con elevación del ST en V4R. Presión de 88/56 mmHg.',o:['Aspirina','Nitroglicerina','Anticoagulante'],a:1,f:'El ventrículo derecho infartado depende de la precarga. La nitroglicerina la reduce y puede desplomar la presión.'}]},
+{id:'sepsis',name:'Fiebre e hipotensión',c:'#f2b705',on:'#1a1e20',sub:'Reconocer y tratar la sepsis',cards:[
+ {id:'se1',t:'video',ph:'Panorama',h:'La sepsis corre contra el reloj',src:['rac','ssc','s3'],sc:[
+  ['Infección más órganos que fallan.','Eso es sepsis. La fiebre puede faltar.'],
+  ['Búscala con NEWS2.','El IMSS la aplica junto con qSOFA. La guía internacional 2026 no recomienda qSOFA como prueba única.'],
+  ['Sepsis probable o choque: antibiótico en 1 hora.','El reloj empieza cuando la reconoces.'],
+  ['Cultiva antes, sin retrasar.','El cultivo nunca justifica demorar el tratamiento.']]},
+ {id:'se2',t:'ask',ph:'Interrogatorio',h:'Pregunta hasta encontrar el foco',src:['gen'],x:[
+  ['¿Tos, flemas o falta de aire?','Foco pulmonar, uno de los más frecuentes.'],
+  ['¿Ardor al orinar o dolor lumbar?','Foco urinario. Pregunta por sonda y litiasis.'],
+  ['¿Dolor abdominal, vómito o ictericia?','Foco abdominal o biliar: puede necesitar drenaje.'],
+  ['¿Heridas, catéteres o cirugía reciente?','Piel, dispositivos y sitio quirúrgico. Revísalos tú.'],
+  ['¿Inmunosupresión, alergias, antibióticos previos?','Cambian la elección del antimicrobiano.']]},
+ {id:'se3',t:'steps',ph:'Exploración',h:'Mide la perfusión con tus manos',src:['rac','ssc','gen'],x:[
+  ['Estado mental','Confusión nueva o somnolencia.'],
+  ['Frecuencia respiratoria','Cuéntala completa. Suele alterarse temprano.'],
+  ['Llenado capilar','Más de 2 segundos es signo de alarma para el IMSS. También guía la reanimación.'],
+  ['Presión arterial media','Registra la PAM, además de la sistólica.'],
+  ['Piel, abdomen y dispositivos','Desviste y voltea al paciente: el foco puede estar atrás.']]},
+ {id:'se4',t:'ddx',ph:'Diferenciales',h:'Se parece a sepsis y quizá no lo es',src:['gen'],x:[
+  ['No lo dejes pasar',[['Anafilaxia','Exposición, urticaria, broncoespasmo'],['Embolia pulmonar','Hipoxemia con pulmones limpios'],['Choque cardiogénico','Extremidades frías, congestión'],['Crisis suprarrenal','Esteroides suspendidos, hiponatremia, hipoglucemia']]],
+  ['También considera',[['Pancreatitis aguda','Dolor en epigastrio y lipasa elevada'],['Golpe de calor','Exposición y alteración mental'],['Tormenta tiroidea','Taquicardia extrema, agitación']]]]},
+ {id:'se5',t:'steps',ph:'Estudios',h:'Lo que sale en la primera ronda',src:['rac','ssc'],x:[
+  ['Lactato','Si está elevado, repítelo para guiar la reanimación.'],
+  ['Hemocultivos','Dos frascos aerobios y dos anaerobios, de preferencia antes del antibiótico y sin retrasarlo.'],
+  ['Función de órganos','Biometría, glucosa, creatinina, función hepática, coagulación y gasometría.'],
+  ['Cultivo e imagen del foco','Orina, radiografía, ultrasonido o TC según la sospecha.']]},
+ {id:'se6',t:'steps',ph:'Procedimiento',h:'Hemocultivos sin contaminar',src:['gen'],x:[
+  ['Prepara dos sitios de punción','Evita tomarlos de un catéter, salvo que sospeches de él.'],
+  ['Desinfecta tapones y piel','Deja secar el antiséptico por completo.'],
+  ['No vuelvas a palpar','Si lo necesitas, usa guante estéril.'],
+  ['Llena con el volumen indicado','En adultos suele ser de 8 a 10 mL por frasco. El volumen decide el rendimiento.'],
+  ['Rotula junto al paciente','Sitio, hora y quién tomó la muestra.']]},
+ {id:'se7',t:'ddx',ph:'Diagnóstico',h:'Sepsis y choque séptico',src:['s3','rac'],mx:'La ruta del IMSS usa lactato de 2 mmol/L o más, si está disponible. Sin él, busca deterioro neurológico, piel moteada o diuresis menor de 0.5 mL/kg/h.',x:[
+  ['Sepsis',[['Infección sospechada o confirmada','Con aumento de 2 puntos o más en SOFA']]],
+  ['Choque séptico',[['Vasopresor para sostener PAM de 65 mmHg','Con lactato mayor de 2 mmol/L, a pesar de líquidos adecuados']]]]},
+ {id:'se8',t:'steps',ph:'Tratamiento',h:'La primera hora y las siguientes',src:['rac','ssc'],x:[
+  ['Antimicrobiano','En la primera hora si hay choque o riesgo alto.'],
+  ['Cristaloide en bolos de 250 mL','Cada uno en 10 a 15 min, revalorando. Al menos 30 mL/kg en 3 horas. Individualiza en falla cardiaca, renal o hepática.'],
+  ['Norepinefrina, 0.05 a 0.1 mcg/kg/min','Si la PAM sigue baja. Segundo fármaco: vasopresina.'],
+  ['Meta de PAM: 65 mmHg','De 60 a 65 desde los 65 años.'],
+  ['Controla el foco','Lo antes posible, idealmente en 6 horas.']]},
+ {id:'se9',t:'quiz',ph:'Decide',h:'¿Cuál es el siguiente paso?',src:['ssc','rac'],q:'Mujer de 70 años con neumonía. Recibió 30 mL/kg de cristaloide y sigue con PAM de 52 mmHg. Solo tiene acceso periférico y el catéter central tardará.',o:['Esperar el catéter central','Iniciar norepinefrina periférica','Iniciar dopamina'],a:1,f:'La guía internacional 2026 sugiere no retrasar el vasopresor por falta de acceso central. La ruta del IMSS indica administrarlo por catéter central: sigue el protocolo de tu hospital y colócalo pronto.'},
+ {id:'se10',t:'quiz',ph:'Decide',h:'¿Qué meta de PAM eliges?',src:['rac','ssc'],q:'Hombre de 78 años en choque séptico, con norepinefrina.',o:['60 a 65 mmHg','75 a 80 mmHg','Mayor de 85 mmHg'],a:0,f:'Desde los 65 años, la ruta del IMSS y la guía internacional 2026 coinciden en una meta de 60 a 65 mmHg.'}]},
+{id:'dolor-fosa-iliaca',name:'Dolor en fosa iliaca derecha',c:'#0b5c9e',on:'#ffffff',sub:'Apendicitis y lo que la imita',cards:[
+ {id:'ab1',t:'video',ph:'Panorama',h:'Piensa en el punto y en el tiempo',src:['gpcd','wses'],fig:'abd',sc:[
+  ['Suele empezar en el centro.','Dolor vago alrededor del ombligo, con falta de apetito.',['u']],
+  ['Después migra.','En horas se fija en la fosa iliaca derecha.',['u','m']],
+  ['Punto de McBurney.','A un tercio de la distancia entre la espina iliaca y el ombligo.',['ln','mc']],
+  ['Un puntaje ayuda a descartar.','AIR y AAS orientan mejor. Alvarado no basta para confirmar en adultos.',['mc']]]},
+ {id:'ab2',t:'ask',ph:'Interrogatorio',h:'La historia hace medio diagnóstico',src:['gen'],x:[
+  ['¿Dónde empezó y dónde está ahora?','La migración del ombligo a la fosa iliaca derecha favorece apendicitis.'],
+  ['¿Qué vino primero, el dolor o el vómito?','En apendicitis suele aparecer primero el dolor. Al revés, piensa en gastroenteritis.'],
+  ['¿Cuándo fue tu última regla?','Pregúntala siempre que aplique: embarazo ectópico y causas ováricas.'],
+  ['¿Síntomas urinarios o sangre en la orina?','Orientan a litiasis o infección, aunque un apéndice inflamado puede irritar el uréter.'],
+  ['¿Cuántas horas lleva?','El tiempo cambia la sospecha de perforación y el plan.']]},
+ {id:'ab3',t:'steps',ph:'Procedimiento',h:'Explora el abdomen en orden',src:['gen'],x:[
+  ['Observa y pide que tosa','Dolor localizado al toser sugiere irritación peritoneal.'],
+  ['Ausculta y palpa lejos del dolor','Termina en la fosa iliaca derecha.'],
+  ['McBurney y rebote','El rebote duele. Percutir suele dar la misma información.'],
+  ['Rovsing','Presionas a la izquierda y duele a la derecha.'],
+  ['Psoas y obturador','Extensión de cadera y rotación interna. Orientan a apéndice retrocecal o pélvico.']]},
+ {id:'ab4',t:'ddx',ph:'Diferenciales',h:'No todo es apéndice',src:['gen'],x:[
+  ['No lo dejes pasar',[['Embarazo ectópico','Retraso menstrual, sangrado, hCG positiva'],['Torsión ovárica','Dolor súbito e intermitente, vómito'],['Torsión testicular','Explora siempre los genitales']]],
+  ['Frecuentes',[['Adenitis mesentérica','Joven con infección viral reciente'],['Cólico renoureteral','Inquietud, hematuria, irradiación inguinal'],['Enfermedad pélvica inflamatoria','Dolor a la movilización cervical'],['Ileítis de Crohn','Diarrea crónica y pérdida de peso']]]]},
+ {id:'ab5',t:'steps',ph:'Estudios',h:'Ultrasonido antes que tomografía',src:['wses','gpcd','gen'],x:[
+  ['Biometría y PCR','Dos valores normales bajan la probabilidad, sin excluirla.'],
+  ['hCG','En toda persona con posibilidad de embarazo, antes de la TC.'],
+  ['Examen de orina','Interpreta con cuidado: puede haber leucocitos en apendicitis.'],
+  ['Ultrasonido','Primera imagen en adultos y niños.'],
+  ['TC de baja dosis con contraste','Si el ultrasonido no aclara. En embarazo, resonancia.']]},
+ {id:'ab6',t:'ddx',ph:'Diagnóstico',h:'Clasifica antes de decidir',src:['wses','gen'],x:[
+  ['No complicada',[['Apéndice inflamado','Sin perforación, absceso ni flemón'],['Manejo con antibiótico, sin cirugía','Opción en casos seleccionados. Recurrencia de hasta 39 % a 5 años']]],
+  ['Complicada',[['Perforación','Peritonitis o gas fuera del intestino'],['Absceso o flemón','Masa palpable o colección en imagen']]]]},
+ {id:'ab7',t:'steps',ph:'Tratamiento',h:'Del ingreso al quirófano',src:['wses','gpct'],mx:'La GPC de 2009 sugiere cefoxitina 2 g IV en la inducción, o cefazolina 1 a 2 g más metronidazol 500 mg. Confirma el esquema de tu hospital.',x:[
+  ['Ayuno, líquidos y analgesia','Quitar el dolor no oculta el diagnóstico.'],
+  ['Avisa a cirugía','Apendicectomía laparoscópica dentro de 24 horas en la no complicada.'],
+  ['Antibiótico preoperatorio','Una dosis de amplio espectro, de 0 a 60 minutos antes de la incisión.'],
+  ['Después de operar','No complicada: sin antibiótico. Complicada con foco controlado: no más de 3 a 5 días.']]},
+ {id:'ab8',t:'quiz',ph:'Decide',h:'¿Qué pides primero?',src:['wses','gen'],q:'Mujer de 24 años, 12 horas de dolor en fosa iliaca derecha y náusea. No recuerda su última regla.',o:['TC con contraste','hCG y ultrasonido','Alta con analgésico'],a:1,f:'Primero descartas embarazo ectópico. El ultrasonido es la imagen inicial y evita radiación.'},
+ {id:'ab9',t:'quiz',ph:'Decide',h:'¿Antibiótico al egreso?',src:['wses'],q:'Apendicectomía laparoscópica por apendicitis no complicada. Recibió su dosis preoperatoria.',o:['7 días por vía oral','3 días intravenoso','No requiere'],a:2,f:'La guía WSES recomienda no dar antibióticos posoperatorios en apendicitis no complicada del adulto.'}]}
+];
+
+/* ---------- Dibujos ---------- */
+const pt=(k,x,y)=>`<g data-k="${k}"><circle class="p" cx="${x}" cy="${y}" r="11.5"/><text x="${x}" y="${y+4.5}">${k.toUpperCase()}</text></g>`;
+const FIG={
+ ecg:`<svg viewBox="0 0 300 270" role="img" aria-label="Tórax de frente con los electrodos V1 a V6"><path class="b" d="M118 6c0 18-6 26-26 32-32 8-56 14-64 44-6 24-4 50-6 78M182 6c0 18 6 26 26 32 32 8 56 14 64 44 6 24 4 50 6 78M54 112c4 50 6 100 2 152M246 112c-4 50-6 100-2 152"/><path class="b r" d="M144 48h12v104l-6 14-6-14zM140 50C118 44 92 46 70 56M160 50c22-6 48-4 70 6M142 74c-34-8-60 2-76 22M158 74c34-8 60 2 76 22M142 98c-36-6-62 6-78 28M158 98c36-6 62 6 78 28M142 124c-36-4-62 10-78 34M158 124c36-4 62 10 78 34M142 148c-34 0-58 16-74 42M158 148c34 0 58 16 74 42"/>${pt('v1',128,126)}${pt('v2',172,126)}${pt('v3',186,153)}${pt('v4',203,178)}${pt('v5',227,178)}${pt('v6',251,178)}</svg>`,
+ abd:`<svg viewBox="0 0 300 260" role="img" aria-label="Abdomen de frente con ombligo, espina iliaca y punto de McBurney"><path class="b" d="M62 4c6 40 12 66 6 100-4 26-20 50-24 86-2 24 0 44 2 66M238 4c-6 40-12 66-6 100 4 26 20 50 24 86 2 24 0 44-2 66"/><path class="b r" d="M72 30c36 4 62-6 78-26 16 20 42 30 78 26M62 172c20 34 50 58 88 66 38-8 68-32 88-66"/><ellipse class="b" cx="150" cy="120" rx="5" ry="7"/><circle class="b" cx="72" cy="182" r="4"/><text class="l" x="214" y="126">Ombligo</text><text class="l" x="136" y="194">Espina iliaca</text><g data-k="u"><circle class="b" cx="150" cy="120" r="25"/></g><g data-k="m"><path class="b" d="M124 144l-22 20m0-12v12h12"/><circle class="b" cx="94" cy="168" r="15"/></g><g data-k="ln"><path class="b" stroke-dasharray="3 7" d="M72 182l78-62"/></g><g data-k="mc"><circle class="p" cx="98" cy="161" r="10"/></g></svg>`
+};
+const P={back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',save:'<path d="M6 4h12v16l-6-4-6 4z"/>',voice:'<path d="M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6"/>',list:'<path d="M5 6h14M5 12h14M5 18h14"/>',src:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+
+/* ---------- Estado (solo en este navegador) ---------- */
+const KEY='pase1',DAY=864e5,GAPS=[1,3,7,21,60];
+let S={saved:[],q:{},last:{},done:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const app=$('#app'),sheet=$('#sheet');
+const all=ROUTES.flatMap(r=>r.cards.map(c=>({...c,r})));
+const find=id=>all.find(c=>c.id===id);
+const col=r=>`--c:${r.c};--on:${r.on}`;
+const midnight=n=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+n*DAY};
+const due=()=>all.filter(c=>c.t==='quiz'&&S.q[c.id]&&S.q[c.id].due<=Date.now());
+let voice=false,stop=()=>{},io=null,cur=0,list=[];
+
+/* ---------- Vistas ---------- */
+const tabs=v=>`<nav class="tabs" aria-label="Secciones">${[['rutas','Rutas'],['repaso','Repaso'+(due().length?` (${due().length})`:'')],['guardadas','Guardadas']].map(([h,n])=>`<a href="#${h}"${h===v?' aria-current="page"':''}>${n}</a>`).join('')}</nav>`;
+function home(){
+ app.innerHTML=`<main class="page"><h1>¿Qué tiene tu paciente?</h1><p>Elige un motivo de consulta y sigue la línea hasta el final.</p><div class="routes">${ROUTES.map(r=>{const n=S.last[r.id]||0;return`<button class="route" style="${col(r)}" data-go="${r.id}"><b>${r.name}</b><span>${r.sub}</span><span>${S.done[r.id]?'Completada':n?`Sigue en la ${n+1} de ${r.cards.length}`:`${r.cards.length} tarjetas`}</span></button>`}).join('')}</div><p class="note">Prototipo educativo. El contenido es un borrador sin revisión médica y no sirve para decidir sobre pacientes reales. Adaptado a documentos del IMSS y guías de práctica clínica de México.</p></main>${tabs('rutas')}`;
+}
+function review(){
+ const d=due(),next=Object.values(S.q).map(x=>x.due).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];
+ if(d.length)return feed({id:'repaso',name:'Repaso de hoy',cards:d,mixed:1},0);
+ app.innerHTML=`<main class="page"><h1>Nada pendiente</h1><p>${next?`Tu próxima pregunta vuelve el ${new Date(next).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}.`:'Las preguntas que respondas en una ruta vuelven aquí a los 1, 3, 7, 21 y 60 días. Si fallas, el ciclo empieza de nuevo.'}</p><a class="cta" href="#rutas" style="text-decoration:none">Ver rutas</a></main>${tabs('repaso')}`;
+}
+function saved(){
+ const s=S.saved.map(find).filter(Boolean);
+ app.innerHTML=`<main class="page"><h1>Guardadas</h1><p>${s.length?'Lo que quieres tener a la mano.':'Toca Guardar en cualquier tarjeta y la encontrarás aquí.'}</p><div class="routes">${s.map(c=>`<button class="saved" style="${col(c.r)}" data-go="${c.r.id}" data-at="${c.r.cards.findIndex(x=>x.id===c.id)}"><i></i><span><b>${c.h}</b><small>${c.r.name}, ${c.ph.toLowerCase()}</small></span></button>`).join('')}</div></main>${tabs('guardadas')}`;
+}
+const BODY={
+ video:c=>c.src&&c.file?`<video src="${c.file}" playsinline muted loop></video>`:`<div class="bars">${c.sc.map(()=>'<i></i>').join('')}</div><div class="cap"></div>${`<div class="fig">${c.fig?FIG[c.fig]:''}</div>`}<button class="play" type="button">Pausar</button>`,
+ ask:c=>`<h2>${c.h}</h2><ul class="ask">${c.x.map(([q,a],i)=>`<li><button aria-expanded="${!i}"><span>${q}</span>${ic('plus')}</button><p${i?' hidden':''}>${a}</p></li>`).join('')}</ul>`,
+ ddx:c=>`<h2>${c.h}</h2>${c.x.map(([g,l])=>`<h3 class="grp">${g}</h3><ul class="dl">${l.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>`).join('')}`,
+ steps:c=>`<h2>${c.h}</h2><ol class="steps">${c.x.map(([a,b],i)=>`<li><i>${i+1}</i><div><b>${a}</b><span>${b}</span></div></li>`).join('')}</ol>`,
+ quiz:c=>`<h2>${c.h}</h2><p class="stem">${c.q}</p><div class="opts">${c.o.map((o,i)=>`<button data-o="${i}">${o}</button>`).join('')}</div><p class="fb" aria-live="polite"></p>`
+};
+function feed(r,at){
+ list=r.cards;cur=at;
+ app.innerHTML=`<header class="head"><button class="ib" data-home aria-label="Volver a rutas">${ic('back')}</button><b>${r.name}</b><span id="pos"></span></header><main class="feed" tabindex="0" aria-label="Tarjetas">${list.map((c,i)=>`<section class="card ${c.t==='video'?'vid'+(c.fig?'':' big'):''}" style="${col(c.r||r)}" data-i="${i}"><div class="in"><p class="phase">${c.ph}</p>${BODY[c.t](c)}${c.mx?`<p class="mx"><b>En México.</b> ${c.mx}</p>`:''}</div></section>`).join('')}<section class="card" style="${r.mixed?'--c:var(--ink);--on:var(--bg)':col(r)}" data-i="${list.length}"><div class="in"><p class="phase">Fin de la línea</p><h2>${r.mixed?'Repaso terminado':'Llegaste al final'}</h2><p id="sum"></p><button class="cta" data-home>Elegir otra ruta</button></div></section></main><nav class="tools" aria-label="Acciones"><button id="bList">${ic('list')}Índice</button><button id="bVoice" aria-pressed="${voice}">${ic('voice')}Voz</button><button id="bSave" aria-pressed="false">${ic('save')}Guardar</button><button id="bSrc">${ic('src')}Fuentes</button></nav>`;
+ const f=$('.feed'),cards=$$('.card',f);
+ const arrive=i=>{
+  cur=i;stop();const c=list[i];
+  $('#pos').textContent=c?`${i+1} de ${list.length}`:'';
+  $('#bSave').disabled=$('#bSrc').disabled=!c;
+  $('#bSave').setAttribute('aria-pressed',!!c&&S.saved.includes(c.id));
+  if(!r.mixed){S.last[r.id]=c?i:0;if(!c)S.done[r.id]=Date.now();keep()}
+  if(!c){const qs=list.filter(x=>x.t==='quiz'),ok=qs.filter(x=>x.res===true).length;$('#sum').textContent=(qs.some(x=>x.res!==undefined)?`Acertaste ${ok} de ${qs.length}. `:'')+'Las preguntas respondidas volverán en Repaso. Buen momento para guardar el teléfono.'}
+  if(c&&c.t==='video')stop=play(c,cards[i]);
+  else if(c&&voice)speak(c.h);
+ };
+ io?.disconnect();
+ io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)arrive(+e.target.dataset.i)}),{root:f,threshold:.6});
+ f.scrollTop=at*f.clientHeight;cards.forEach(c=>io.observe(c));f.focus({preventScroll:true});
+}
+const go=i=>{const f=$('.feed');f&&f.children[i]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+
+/* ---------- Reproductor de escenas: un "video" sin archivo ---------- */
+function speak(t,end){
+ if(!('speechSynthesis'in window))return end&&end();
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-MX';u.rate=1.05;if(end)u.onend=end;speechSynthesis.speak(u);
+}
+function play(c,el){
+ if(c.file){const v=$('video',el);v.muted=!voice;v.play().catch(()=>{});return()=>v.pause()}
+ const bars=$$('.bars i',el),cap=$('.cap',el),btn=$('.play',el),box=$('.in',el);
+ let i=0,tm,left,t0,dead=false,state='play';
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const label=()=>btn.textContent={play:'Pausar',pause:calm?'Siguiente escena':'Continuar',end:'Ver otra vez'}[state];
+ const next=()=>{if(dead)return;if(i<c.sc.length-1)show(i+1);else{bars[i].className='ok';state='end';label()}};
+ const wait=ms=>{left=ms;t0=Date.now();clearTimeout(tm);tm=setTimeout(next,ms)};
+ const show=n=>{
+  i=n;const[a,b,k]=c.sc[i],ms=1800+(a.length+b.length)*52;
+  bars.forEach((x,j)=>{x.className=j<i?'ok':'';x.style.setProperty('--d',ms+'ms')});
+  cap.innerHTML=`<p class="say">${a}</p><p class="sub">${b}</p>`;
+  $$('.fig g[data-k]',el).forEach(g=>g.classList.toggle('on',!!k&&k.includes(g.dataset.k)));
+  el.classList.remove('paused');
+  if(calm){bars[i].className='ok';state=i<c.sc.length-1?'pause':'end';if(voice)speak(a+' '+b);return label()}
+  void bars[i].offsetWidth;bars[i].className='now';state='play';label();
+  if(voice){clearTimeout(tm);const me=i;let began=Date.now();speak(a+' '+b,()=>{if(me===i&&state==='play'&&!dead)wait(Date.now()-began<400?ms:350)})}else wait(ms);
+ };
+ const tap=()=>{
+  if(state==='end')return show(0);
+  if(calm)return show(i+1);
+  if(state==='play'){state='pause';clearTimeout(tm);left-=Date.now()-t0;window.speechSynthesis?.cancel();el.classList.add('paused')}
+  else{state='play';el.classList.remove('paused');voice?show(i):wait(Math.max(left,500))}
+  label();
+ };
+ box.onclick=tap;show(0);
+ return()=>{dead=true;clearTimeout(tm);box.onclick=null;window.speechSynthesis?.cancel()};
+}
+
+/* ---------- Hojas ---------- */
+const open=h=>{sheet.innerHTML=h+'<button class="cta" data-close>Cerrar</button>';sheet.showModal()};
+const route=()=>{
+ stop();stop=()=>{};io?.disconnect();if(sheet.open)sheet.close();
+ const h=location.hash.slice(1),r=ROUTES.find(r=>r.id===h);
+ if(r){const at=pending??S.last[r.id]??0;pending=null;r.cards.forEach(c=>{c.r=r;delete c.res});return feed(r,at)}
+ h==='repaso'?review():h==='guardadas'?saved():home();
+};
+let pending=null;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(e.target===sheet)return sheet.close();
+ if(!b)return;
+ const d=b.dataset;
+ if(d.go){pending=d.at!==undefined?+d.at:null;location.hash=d.go}
+ else if('home'in d)location.hash='rutas';
+ else if('close'in d)sheet.close();
+ else if(d.jump){sheet.close();go(+d.jump)}
+ else if(b.parentElement.parentElement?.matches('.ask')){const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);b.nextElementSibling.hidden=!o}
+ else if(d.o!==undefined){
+  const el=b.closest('.card'),c=list[+el.dataset.i],ok=+d.o===c.a;c.res=ok;
+  $$('.opts button',el).forEach((x,i)=>{x.disabled=true;if(i===c.a)x.className='good';else if(x===b)x.className='bad'});
+  const q=S.q[c.id],early=q&&q.due>Date.now(); // repetir antes de tiempo no alarga el intervalo
+  if(!ok)S.q[c.id]={box:0,due:midnight(1)};
+  else if(!early){const box=Math.min((q?.box??-1)+1,GAPS.length-1);S.q[c.id]={box,due:midnight(GAPS[box])}}
+  keep();
+  const n=Math.max(1,Math.round((S.q[c.id].due-midnight(0))/DAY));$('.fb',el).innerHTML=`<b>${ok?'Correcto.':'No es la mejor opción.'}</b> ${c.f} La verás de nuevo ${n===1?'mañana':`en ${n} días`}.`;
+  $('.fb',el).scrollIntoView({block:'nearest'});
+ }
+ else if(b.id==='bVoice'){voice=!voice;b.setAttribute('aria-pressed',voice);const c=list[cur];if(c?.t==='video'){stop();stop=play(c,$$('.card')[cur])}else if(voice&&c)speak(c.h);else window.speechSynthesis?.cancel()}
+ else if(b.id==='bSave'){const id=list[cur].id,k=S.saved.indexOf(id);k<0?S.saved.push(id):S.saved.splice(k,1);keep();b.setAttribute('aria-pressed',k<0)}
+ else if(b.id==='bSrc'){const c=list[cur];open(`<h2>Fuentes</h2>${c.src.map(k=>SRC[k]).map(([n,u])=>`<p>${u?`<a href="${u}" target="_blank" rel="noopener">${n}</a>`:n}</p>`).join('')}${c.src.includes('aha')?'<p><b>Cifras sin cotejar.</b> No se pudo abrir el texto completo de esta guía al redactar la tarjeta.</p>':''}<p>Estado: borrador, sin revisión médica.</p>`)}
+ else if(b.id==='bList')open(`<h2>Índice</h2><ul>${list.map((c,i)=>`<li style="${col(c.r)}"><button data-jump="${i}"><i></i><span>${c.ph}: ${c.h}</span></button></li>`).join('')}</ul>`);
+});
+document.addEventListener('keydown',e=>{if(!$('.feed')||sheet.open)return;const s={ArrowDown:1,ArrowUp:-1}[e.key];if(s){e.preventDefault();go(cur+s)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();stop=()=>{}}else if(list[cur]?.t==='video'&&$('.feed'))stop=play(list[cur],$$('.card')[cur])});
+addEventListener('hashchange',route);
+route();
+try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
