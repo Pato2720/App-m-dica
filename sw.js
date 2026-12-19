@@ -1,6 +1,6 @@
 // Red primero, para que lleguen las actualizaciones; copia local si no hay señal.
-// Al cambiar la app, aumenta la versión: pase-v4 -> pase-v5.
-const ID='pase', CACHE=ID+'-v4';
+// Al cambiar la app, aumenta la versión: pase-v5 -> pase-v6.
+const ID='pase', CACHE=ID+'-v5';
 const BASE=['./','app.js','guias.js','figuras.js','contenido/rutas.json','contenido/novedades.json','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 // Solo se copian la app y bibliotecas públicas. Nunca respuestas de otros servicios: pueden traer datos privados.
 const EXTERNOS=['fonts.googleapis.com','fonts.gstatic.com','cdnjs.cloudflare.com','cdn.jsdelivr.net'];

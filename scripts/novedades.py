@@ -41,18 +41,20 @@ for r in rutas['rutas']:
         fallas += 1; print('PubMed', r['id'], repr(e), file=sys.stderr)
         articulos += [a for a in antes.get('articulos', []) if a['ruta'] == r['id']]
 
+# El IMSS no responde a los servidores de GitHub: se conserva la última comprobación hecha desde una computadora en México.
 usadas = {s for r in rutas['rutas'] for c in r['cards'] for s in c['src']}
 previas = {d['id']: d for d in antes.get('documentos', [])}
 documentos = []
 for k, (nombre, url) in rutas['fuentes'].items():
     if k not in usadas or 'imss.gob.mx' not in url: continue
     p = previas.get(k, {})
-    d = {'id': k, 'nombre': nombre, 'url': url, 'modificado': p.get('modificado'), 'cambio': p.get('cambio'), 'estado': 'ok'}
+    d = {'id': k, 'nombre': nombre, 'url': url, 'modificado': p.get('modificado'), 'cambio': p.get('cambio'), 'comprobado': p.get('comprobado'), 'estado': 'ok'}
     try:
         m = pedir(url, 'HEAD').headers.get('Last-Modified')
         m = parsedate_to_datetime(m).date().isoformat() if m else None
         if m and d['modificado'] and m != d['modificado']: d['cambio'] = hoy
         d['modificado'] = m or d['modificado']
+        d['comprobado'] = hoy
     except Exception as e:
         d['estado'] = 'sin respuesta'; print('IMSS', k, repr(e), file=sys.stderr)
     documentos.append(d)
