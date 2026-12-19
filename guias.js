@@ -2,7 +2,7 @@
 export const IA={
  gemini:{n:'Gemini',d:'Tiene un nivel gratuito con límites. Google puede usar lo que envíes en ese nivel para mejorar sus productos.',url:'https://aistudio.google.com/apikey',ok:/^\S{20,}$/},
  claude:{n:'Claude',d:'Se paga por uso con una clave de la API, aparte de tu suscripción.',url:'https://platform.claude.com/settings/keys',ok:/^sk-ant-\S{10,}$/},
- otro:{n:'Otro proveedor',d:'Cualquier servicio compatible con el formato de OpenAI, como OmniRoute. Lee texto y fotos, no PDF.',url:'',ok:/^\S+$/}
+ otro:{n:'Otro proveedor',d:'Cualquier servicio compatible con el formato de OpenAI, como OmniRoute. Para leer fotos o PDF escaneados, elige un modelo que acepte imágenes.',url:'',ok:/^\S+$/}
 };
 export const MODELOS={'claude-opus-5-5':{n:'Opus 5.5, mayor calidad',p:[4,20]},'claude-sonnet-5-5':{n:'Sonnet 5.5, cuesta la mitad',p:[2,10]},'claude-haiku-5-5':{n:'Haiku 5.5, el más barato',p:[.1,.5]}};
 // El dominio se comparte con otras apps: todo lleva el prefijo "pase".
@@ -82,9 +82,9 @@ function valida(c){
 }
 const plano=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const cifras=s=>(s.match(/\d+(?:[.,]\d+)*/g)||[]).map(n=>n.replace(/,(?=\d{3}\b)/g,'').replace(',','.'));
-export function convierte(j,fuente,ia){
- const id=nuevoId(),base=fuente?plano(fuente):'',nums=new Set(cifras(fuente||''));
- const cards=(Array.isArray(j?.tarjetas)?j.tarjetas:[]).map((t,i)=>{
+export function convierte(hechas,ia,falta=''){
+ const id=nuevoId(),j=hechas[0].j;let i=-1;
+ const cards=hechas.flatMap(({j,fuente})=>{const base=fuente?plano(fuente):'',nums=new Set(cifras(fuente||''));return(Array.isArray(j?.tarjetas)?j.tarjetas:[]).map(t=>{i++;
   const e=(Array.isArray(t.elementos)?t.elementos:[]).filter(x=>txt(x?.a)&&txt(x?.b)),c={id:`${id}-${i}`,t:t.tipo,ph:t.fase,h:t.titulo};
   if(t.tipo==='video')c.sc=e.map(x=>[x.a,x.b]);
   else if(t.tipo==='ddx'){const g=new Map();e.forEach(x=>{const k=x.grupo||'Compara';g.has(k)||g.set(k,[]);g.get(k).push([x.a,x.b])});c.x=[...g]}
@@ -92,24 +92,21 @@ export function convierte(j,fuente,ia){
   else c.x=e.map(x=>[x.a,x.b]);
   if(txt(t.cita))c.cita=t.cita;
   const pg=String(t.pagina??'').trim();if(pg&&pg!=='0')c.pag=pg;
-  if(fuente){ // con texto pegado se puede comprobar; con PDF o fotos, no
+  if(fuente){ // con texto pegado se puede comprobar; con fotos o un PDF enviado completo, no
    if(c.cita)c.citaOk=base.includes(plano(c.cita));
    const raras=[...new Set(cifras(t.tipo==='quiz'?String(t.explicacion):e.map(x=>x.a+' '+x.b).join(' ')))].filter(n=>!nums.has(n));
    if(raras.length)c.ojo=`No encontré en tu guía: ${raras.join(', ')}. Compruébalo antes de estudiarlo.`;
   }
   return c;
- }).filter(valida);
+ })}).filter(valida);
  if(cards.length<3)throw Error('La IA no devolvió suficientes tarjetas. Prueba con una guía más completa o de un solo tema.');
- return{id,name:txt(j.titulo)?j.titulo:'Mi guía',sub:txt(j.subtitulo)?j.subtitulo:'Creada con tu guía',...COLOR,mia:1,ia,busca:txt(j.busqueda_video)?j.busqueda_video:'',creada:Date.now(),cards};
+ return{id,name:txt(j.titulo)?j.titulo:'Mi guía',sub:falta||(txt(j.subtitulo)?j.subtitulo:'Creada con tu guía'),...COLOR,mia:1,ia,busca:txt(j.busqueda_video)?j.busqueda_video:'',creada:Date.now(),cards};
 }
 
 /* ---------- Archivos ---------- */
-const LIM=14*1048576;
 const tipo=f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf'?'pdf':f.type.startsWith('image/')?'img':/\.(txt|md)$/i.test(f.name)||f.type.startsWith('text/')?'txt':'';
 export function revisa(fs){
  const m=fs.find(f=>!tipo(f));if(m)return`No puedo leer ${m.name}. Usa PDF, fotos o texto.`;
- if(fs.filter(f=>tipo(f)!=='img').reduce((s,f)=>s+f.size,0)>LIM)return'Los archivos suman más de 14 MB. Divide la guía por temas.';
- if(fs.filter(f=>tipo(f)==='img').length>20)return'Son demasiadas fotos. Sube hasta 20 a la vez.';
 }
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 async function foto(f){
@@ -118,31 +115,102 @@ async function foto(f){
  return b64(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)));
 }
 
+/* Lee el PDF en el teléfono: texto por página y, si la página es una imagen o su texto es ilegible, una foto de ella. */
+let lector;
+async function abre(f){
+ lector||=import('./vendor/pdfjs/pdf.min.js').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.js',import.meta.url).href;return m}).catch(()=>{lector=null;throw Error('No se pudo cargar el lector de PDF. Revisa tu internet e inténtalo de nuevo.')});
+ const m=await lector;
+ try{return await m.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise}
+ catch(e){throw Error(e?.name==='PasswordException'?`${f.name} tiene contraseña. Guarda una copia sin ella y súbela.`:`No pude abrir ${f.name}. Puede estar dañado.`)}
+}
+async function paginas(f,signal,avisa){
+ const d=await abre(f),o=[];
+ try{
+  for(let n=1;n<=d.numPages;n++){
+   if(signal.aborted)throw Error('Cancelado');
+   avisa(`Leyendo la página ${n} de ${d.numPages}…`);
+   const g=await d.getPage(n),t=(await g.getTextContent()).items.map(x=>(x.str??'')+(x.hasEOL?'\n':'')).join('').replace(/(\p{L})-\n(?=\p{Ll})/gu,'$1').trim();
+   const letras=(t.match(/[\p{L}\p{N}]/gu)||[]).length,raras=(t.match(/[\uFFFD\uE000-\uF8FF\x00-\x08]/g)||[]).length;
+   if(letras>=80&&raras<letras*.2)o.push({t,n,de:f.name});
+   else{
+    const v=g.getViewport({scale:1}),w=g.getViewport({scale:1568/Math.max(v.width,v.height)}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;
+    // 'print' no depende de que la pantalla esté visible
+    await g.render({canvasContext:c.getContext('2d'),viewport:w,intent:'print'}).promise;
+    o.push({p:['image/jpeg',await b64(await new Promise(r=>c.toBlob(r,'image/jpeg',.8)))]});c.width=c.height=0; // libera memoria en iPhone
+   }
+   g.cleanup();
+  }
+ }finally{d.destroy()}
+ return o;
+}
+
+/* ---------- Partes: una guía larga se procesa en varias peticiones ---------- */
+const MAXT=60000,MAXF=12,MAXB=18e6,MAXP=40;
+function corta(t,max){
+ const o=[];
+ while(t.length>max){let k=Math.max(t.lastIndexOf('\n\n',max),t.lastIndexOf('. ',max)+1);if(k<max/2)k=Math.max(t.lastIndexOf(' ',max),max/2|0);o.push(t.slice(0,k));t=t.slice(k).trim()}
+ return t?[...o,t]:o;
+}
+function agrupa(us){
+ const o=[];let g=[],t=0,f=0,b=0,p=0;
+ for(const u of us.flatMap(u=>u.t?corta(u.t,MAXT).map(t=>({...u,t})):u)){
+  const lt=u.t?.length||0,lf=u.p&&!u.f?1:0,lb=u.p?.[1].length||0,lp=u.pag||0;
+  if(g.length&&(t+lt>MAXT||f+lf>MAXF||b+lb>MAXB||p+lp>MAXP)){o.push(g);g=[];t=f=b=p=0}
+  g.push(u);t+=lt;f+=lf;b+=lb;p+=lp;
+ }
+ return g.length?[...o,g]:o;
+}
+function mitades(g){
+ if(g.length>1){const k=g.length>>1;return[g.slice(0,k),g.slice(k)]}
+ const u=g[0];if(!u.t||u.t.length<3000)return null;
+ const[a,...b]=corta(u.t,Math.ceil(u.t.length*.6));return[[{...u,t:a}],[{...u,t:b.join(' ')}]];
+}
+const expande=async(g,signal,avisa)=>(await Promise.all(g.map(u=>u.f?paginas(u.f,signal,avisa):[u]))).flat();
+
 /* ---------- Generación ---------- */
 export async function crear({texto,tema,files,signal,avisa}){
- let t=texto.trim();const partes=[];
- for(const f of files){const k=tipo(f);if(k==='txt')t=(t+'\n\n'+await f.text()).trim();else partes.push([k==='pdf'?'application/pdf':'image/jpeg',k==='pdf'?await b64(f):await foto(f)])}
- if(!partes.length&&t.length<200)throw Error('El texto es muy corto. Agrega al menos un párrafo completo.');
- if(partes.reduce((s,p)=>s+p[1].length,t.length)>LIM*4/3)throw Error('La guía es demasiado pesada. Divídela por temas.');
- const pide=(t?`<guia>\n${t}\n</guia>\n\n`:'')+(tema.trim()?`Enfócate en: ${tema.trim()}\n\n`:'')+'Crea las tarjetas de esta guía.';
- const pdf=partes.some(p=>p[0]==='application/pdf'),a=ajustes(),cola=orden().filter(k=>!(k==='otro'&&pdf));
- if(!cola.length)throw Error('Ese proveedor no lee PDF. Pega el texto, sube fotos o usa Gemini o Claude.');
- let prev='';
- for(const[i,k]of cola.entries()){
-  avisa(`${prev}${nombre(k)} está leyendo tu guía. Puede tardar unos minutos.`);
+ const cola=orden(),a=ajustes(),us=[];let suelto=texto.trim();
+ for(const f of files)if(tipo(f)==='txt')suelto=(suelto+'\n\n'+await f.text()).trim();
+ if(suelto)us.push({t:suelto});
+ for(const f of files){
+  if(tipo(f)==='img')us.push({p:['image/jpeg',await foto(f)]});
+  if(tipo(f)!=='pdf')continue;
+  const d=await abre(f),pag=d.numPages;d.destroy();
+  // Gemini y Claude leen completos los PDF cortos, con sus figuras. Los demás se leen aquí, página por página.
+  if(cola[0]!=='otro'&&pag<=MAXP&&f.size<13e6)us.push({f,pag,p:['application/pdf',await b64(f)]});
+  else us.push(...await paginas(f,signal,avisa));
+ }
+ if(us.every(u=>u.t)&&us.reduce((s,u)=>s+u.t.length,0)<200)throw Error('El texto es muy corto. Agrega al menos un párrafo completo.');
+ const partes=agrupa(us),hechas=[],con=new Set();let usd=0,k=0,esperas=0,fin=null;
+ for(let i=0;i<partes.length;){
+  const g=partes[i],pr=cola[k],lugar=partes.length>1?`Parte ${i+1} de ${partes.length}. `:'';
   try{
-   const[s,ia]=await conLimite(k,signal,x=>MOTOR[k]({a,partes,pide,...x}),avisa);
-   const m=s.match(/\{[\s\S]*\}/);let j;try{j=JSON.parse(m[0])}catch{throw Error('La respuesta llegó incompleta. Inténtalo con una guía más corta.')}
-   return await mete(convierte(j,partes.length?'':t,ia));
+   if(signal.aborted)throw Error('Cancelado');
+   if(pr==='otro'&&g.some(u=>u.f)){partes.splice(i,1,...agrupa(await expande(g,signal,avisa)));continue}
+   avisa(`${lugar}${nombre(pr)} está leyendo tu guía. Puede tardar unos minutos.`);
+   const t=g.filter(u=>u.t).map(u=>u.n?`[${u.de}, página ${u.n}]\n${u.t}`:u.t).join('\n\n'),fotos=g.filter(u=>u.p).map(u=>u.p);
+   const pide=(t?`<guia>\n${t}\n</guia>\n\n`:'')+(tema.trim()?`Enfócate en: ${tema.trim()}\n\n`:'')+(partes.length>1?`Esta es la parte ${i+1} de ${partes.length} de una guía larga. Cubre solo lo que trae esta parte.\n\n`:'')+'Crea las tarjetas de esta guía.';
+   const[s,ia,costo=0]=await conLimite(pr,signal,x=>MOTOR[pr]({a,partes:fotos,pide,...x}),m=>avisa(lugar+m));
+   usd+=costo;con.add(ia);
+   let j;try{j=JSON.parse(s.match(/\{[\s\S]*\}/)[0])}catch{throw Error('La respuesta llegó incompleta. Inténtalo de nuevo.')}
+   hechas.push({j,fuente:fotos.length?'':g.map(u=>u.t).join('\n')});i++;esperas=0;
   }catch(e){
-   if(signal.aborted||!e.otra||i===cola.length-1)throw e;
-   prev=`${nombre(k)} no está disponible. `;
+   const m=!signal.aborted&&e.largo&&mitades(g);
+   if(m){partes.splice(i,1,...m);continue}
+   if(!signal.aborted&&e.otra&&k<cola.length-1){k++;avisa(`${nombre(pr)} no está disponible. Sigo con ${nombre(cola[k])}.`);continue}
+   if(!signal.aborted&&e.st===429&&hechas.length&&esperas++<3){avisa(`${lugar}${nombre(pr)} pidió una pausa. Sigo en un minuto.`);await pausa(60000,signal);continue}
+   if(!hechas.length)throw e;
+   fin=e;break; // conserva lo que ya se creó
   }
  }
+ const ia=[...con].join(' y ')+(usd?` (costo aproximado: ${usd<.01?'menos de 0.01':usd.toFixed(2)} dólares)`:'');
+ const r=await mete(convierte(hechas,ia,fin?`Incompleta: ${hechas.length} de ${partes.length} partes`:''));
+ return Object.assign(r,fin&&!signal.aborted&&{aviso:`Se crearon ${hechas.length} de ${partes.length} partes. ${fin.message}`});
 }
+const pausa=(ms,signal)=>new Promise(r=>{const t=setTimeout(r,ms);signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});
 /* Corta si el servicio pasa 2 minutos sin enviar nada. */
 async function conLimite(k,signal,f,avisa){
- const ac=new AbortController(),corta=()=>ac.abort();signal.addEventListener('abort',corta);
+ const ac=new AbortController(),para=()=>ac.abort();signal.addEventListener('abort',para);
  let cae,lento=false;const vivo=()=>{clearTimeout(cae);cae=setTimeout(()=>{lento=true;ac.abort()},120000)};vivo();
  const van=s=>{const n=(s.match(/"tipo"/g)||[]).length;if(n)avisa(`Escribiendo la tarjeta ${n}…`)};
  try{return await f({signal:ac.signal,vivo,van})}
@@ -150,20 +218,21 @@ async function conLimite(k,signal,f,avisa){
   if(lento)throw Object.assign(Error(`${nombre(k)} dejó de responder. Inténtalo de nuevo.`),{otra:true});
   if(e instanceof TypeError)throw Object.assign(Error(k==='otro'&&navigator.onLine?`No pude conectar con ${nombre(k)}. Revisa que esté encendido y que acepte conexiones desde ${location.origin} (CORS).`:'Se perdió la conexión. Revisa tu internet e inténtalo de nuevo.'),{otra:k==='otro'});
   throw e;
- }finally{clearTimeout(cae);signal.removeEventListener('abort',corta)}
+ }finally{clearTimeout(cae);signal.removeEventListener('abort',para)}
 }
 function fallo(n,st,m=''){
- const saldo=/credit balance|billing|insufficient/i.test(m)||st===402;
+ const largo_=st===413||/too long|too large|too many|context.{0,12}length|maximum context|pages/i.test(m)&&st===400,saldo=/credit balance|billing|insufficient/i.test(m)||st===402;
  return Object.assign(Error(
   saldo?`Tu cuenta de ${n} no tiene saldo disponible.`:
   st===401||/api key/i.test(m)?`${n} rechazó tu clave. Revísala en Cambiar IA o clave.`:
   st===403?`Tu clave de ${n} no tiene permiso para esto.`:
   st===404?`${n} no encontró ese modelo o dirección.`:
   st===429?`Llegaste al límite de ${n}. Espera un momento e inténtalo de nuevo.`:
-  st===413||/too long|too large|pages/i.test(m)?'La guía es demasiado larga. Divídela por temas.':
-  st>=500?`${n} está saturado. Inténtalo en unos minutos.`:`${n} no pudo procesar la guía (error ${st}).`),{st,otra:saldo||st===404||st===429||st>=500});
+  largo_?'Esta parte de la guía no cabe en ese modelo.':
+  /image|vision|multimodal/i.test(m)?`Ese modelo de ${n} no lee imágenes. Elige uno que acepte fotos.`:
+  st>=500?`${n} está saturado. Inténtalo en unos minutos.`:`${n} no pudo procesar la guía (error ${st}).`),{st,largo:largo_,otra:/image|vision|multimodal/i.test(m)&&!largo_||saldo||st===404||st===429||st>=500});
 }
-const largo=()=>Error('La guía dio demasiado contenido. Divídela por temas o escribe un enfoque.');
+const largo=()=>Object.assign(Error('La guía dio demasiado contenido. Escribe un enfoque e inténtalo de nuevo.'),{largo:true});
 async function pideSSE(n,url,headers,body,{signal,vivo},cada){
  const r=await fetch(url,{method:'POST',signal,headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
  if(!r.ok){const e=await r.json().catch(()=>({}));throw fallo(n,r.status,[e].flat()[0]?.error?.message||'')}
@@ -188,7 +257,7 @@ const MOTOR={
   if(fin==='max_tokens')throw largo();
   if(!fin)throw Error('Se cortó la respuesta de Claude. Inténtalo de nuevo.');
   const p=MODELOS[m].p,usd=(ent*p[0]+sal*p[1])/1e6;
-  return[s,`Claude (costo aproximado: ${usd<.01?'menos de 0.01':usd.toFixed(2)} dólares)`];
+  return[s,'Claude',usd];
  },
  async gemini(o){
   const{a,partes,pide}=o;

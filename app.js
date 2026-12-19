@@ -69,7 +69,7 @@ function guias(){
  ${F.files.length?`<ul class="files">${F.files.map((f,i)=>`<li><span>${esc(f.name)}</span><button type="button" class="lk" data-rm="${i}" aria-label="Quitar ${esc(f.name)}">Quitar</button></li>`).join('')}</ul>`:''}
  <label for="gm">¿En qué me enfoco? (opcional)</label><input id="gm" value="${esc(F.tema)}" placeholder="Ejemplo: tratamiento y dosis">
  <button class="cta" type="submit">${ok?'Crear tarjetas':'Conectar una IA para empezar'}</button></form>
- <p class="note">${ok?`Tu guía se enviará a ${esc(G.orden().map(k=>G.nombre(k)).join(' y, si falla, a '))} con tu propia clave.`:'Necesitas una clave de Claude, Gemini u otro proveedor.'} No subas datos de pacientes. <button class="lk" data-ia>Cambiar IA o clave</button></p>`}
+ <p class="note">${ok?`Tu guía se enviará a ${esc(G.orden().map(k=>G.nombre(k)).join(' y, si falla, a '))} con tu propia clave.`:'Necesitas una clave de Claude, Gemini u otro proveedor.'} No subas datos de pacientes. Las guías largas se dividen en partes y cada una usa tu clave. <button class="lk" data-ia>Cambiar IA o clave</button></p>`}
  ${MIAS.length?`<h2 class="h">Listas para estudiar</h2><div class="routes">${MIAS.map(r=>boton(r)+`<div class="acts"><button class="lk" data-share="${esc(r.id)}">Compartir</button><button class="lk" data-del="${esc(r.id)}">Eliminar</button></div>`).join('')}</div>`:'<p class="note">Lo que crees se guarda solo en este teléfono.</p>'}</main>${tabs('guias')}`;
 }
 const guardaForm=()=>{if($('#gt')){F.texto=$('#gt').value;F.tema=$('#gm').value}};
@@ -99,8 +99,8 @@ async function crear(){
  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
  try{
   const r=await G.crear({...F,signal:ac.signal,avisa:m=>{j.msg=m;const e=$('#jMsg');if(e)e.textContent=m}});
-  MIAS=[r,...MIAS];F={texto:'',tema:'',files:[]};JOB=null;
-  if(location.hash==='#guias')location.hash=r.id;
+  MIAS=[r,...MIAS];F={texto:'',tema:'',files:[]};JOB=r.aviso?{err:r.aviso}:null;delete r.aviso;
+  if(location.hash==='#guias')JOB?guias():location.hash=r.id;
  }catch(e){JOB=ac.signal.aborted?null:{err:e.message||'No se pudo crear. Inténtalo de nuevo.'};if(location.hash==='#guias')guias()}
  finally{lock?.release?.().catch(()=>{})}
 }
